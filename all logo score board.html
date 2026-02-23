@@ -1,0 +1,930 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Real Madrid Champions League Dashboard</title>
+
+<style>
+/* --- OVERALL PAGE STYLES --- */
+@keyframes gradientFlow {
+    0% { background-position: 0% 50%; }
+    50% { background-position: 100% 50%; }
+    100% { background-position: 0% 50%; }
+}
+
+body {
+    margin: 0;
+    font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+    background: linear-gradient(-45deg, #040926, #131B61, #2d0f39, #4B1A5F);
+    background-size: 400% 400%;
+    animation: gradientFlow 30s ease infinite;
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 100vh;
+    padding: 40px 0;
+    color: white;
+    position: relative;
+    z-index: 1;
+}
+
+/* --- THE UCL STARBALL WATERMARK --- */
+body::before {
+    content: '';
+    position: fixed;
+    top: 50%;
+    left: 50%;
+    transform: translate(-50%, -50%);
+    width: 100vw;
+    height: 100vh;
+    background: url('https://cdn.mos.cms.futurecdn.net/c6nfDmk7nEFkdMpAQYzEK4-1000-80.jpg') no-repeat center center;
+    background-size: 70vh; 
+    opacity: 0.06; 
+    z-index: -1;
+    pointer-events: none; 
+}
+
+.hidden { display: none !important; }
+
+.view-container {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    animation: fadeIn 0.4s ease-in-out;
+    width: 100%;
+}
+
+@keyframes fadeIn {
+    from { opacity: 0; transform: translateY(15px); }
+    to { opacity: 1; transform: translateY(0); }
+}
+
+/* --- DASHBOARD (MENU) STYLES --- */
+.dashboard {
+    width: 650px;
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+}
+
+.ucl-logo-container {
+    text-align: center;
+    margin-bottom: 10px;
+}
+
+.main-ucl-logo {
+    height: 90px;
+    object-fit: contain;
+    filter: drop-shadow(0 4px 10px rgba(0,0,0,0.5));
+}
+
+.dashboard-header {
+    font-size: 20px;
+    font-weight: 600;
+    margin-bottom: 20px;
+    text-transform: uppercase;
+    letter-spacing: 2px;
+    text-align: center;
+    color: #e2e8f0;
+}
+
+/* --- UPDATED MATCH LIST ITEMS --- */
+.match-list-item {
+    /* Slightly lighter, flowing gradient so it pops against the body */
+    background: linear-gradient(-45deg, #0d1645, #1d2a8a, #451759, #70268f);
+    background-size: 400% 400%;
+    animation: gradientFlow 15s ease infinite;
+    border-radius: 12px;
+    padding: 20px 25px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: pointer;
+    transition: transform 0.3s ease, box-shadow 0.3s ease, filter 0.3s ease, border-color 0.3s ease;
+    /* Soft white glass border defines the edge */
+    border: 1px solid rgba(255, 255, 255, 0.15);
+    box-shadow: 0 10px 20px rgba(0,0,0,0.4);
+}
+
+.match-list-item:hover {
+    transform: translateY(-5px);
+    box-shadow: 0 15px 30px rgba(0,0,0,0.6);
+    /* Brightens the border and gradient slightly when hovered */
+    border-color: rgba(255, 255, 255, 0.4);
+    filter: brightness(1.15);
+}
+
+.teams-container {
+    display: flex;
+    flex-direction: column;
+    gap: 15px;
+    flex-grow: 1;
+}
+
+.team-row {
+    display: flex;
+    align-items: center;
+    gap: 15px;
+}
+
+.list-logo {
+    width: 35px;
+    height: 35px;
+    object-fit: contain;
+    filter: drop-shadow(0 2px 4px rgba(0,0,0,0.4));
+}
+
+.list-team-name {
+    font-size: 18px;
+    flex-grow: 1;
+    font-weight: 500;
+}
+
+.list-score {
+    font-size: 22px;
+    font-weight: bold;
+    margin-right: 30px;
+}
+
+.match-meta {
+    text-align: right;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    justify-content: center;
+    gap: 8px;
+    /* Lightened border line to match the new gradient */
+    border-left: 1px solid rgba(255, 255, 255, 0.15);
+    padding-left: 20px;
+    width: 80px;
+}
+
+.match-status {
+    color: #4ade80; /* Changed to a nice neon green for status instead of pink to fit the UCL vibe better */
+    font-weight: bold;
+    font-size: 14px;
+}
+
+.match-year {
+    color: #cbd5e1; /* Brightened the text to contrast the new colored background */
+    font-size: 12px;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+}
+
+/* --- BACK BUTTON --- */
+.back-btn {
+    background: rgba(0, 0, 0, 0.4);
+    color: white;
+    border: 1px solid rgba(255, 255, 255, 0.2);
+    padding: 10px 20px;
+    border-radius: 30px;
+    font-size: 14px;
+    font-weight: 600;
+    cursor: pointer;
+    margin-bottom: 20px;
+    transition: all 0.3s ease;
+}
+
+.back-btn:hover {
+    background: rgba(255, 255, 255, 0.2);
+    transform: translateX(-5px);
+}
+
+/* --- DETAILED SCORECARD CSS --- */
+.card {
+    background: linear-gradient(-45deg, #1A266B, #2C3CBA, #5c226e, #8B33A6);
+    background-size: 400% 400%;
+    animation: gradientFlow 20s ease infinite;
+    width: 700px;
+    border-radius: 12px;
+    box-shadow: 0 25px 50px rgba(0,0,0,0.6);
+    overflow: hidden;
+    color: white; 
+}
+
+.card-header {
+    background: rgba(0, 0, 0, 0.4); 
+    text-align: center;
+    padding: 15px;
+    font-size: 14px;
+    letter-spacing: 1px;
+    text-transform: uppercase;
+}
+
+.match-info {
+    text-align: center;
+    padding: 5px;
+    font-size: 15px;
+    color: #cbd5e1; 
+}
+
+.score-section {
+     display: flex;
+     justify-content: space-between;
+     align-items: first baseline; 
+     padding: 40px 30px; 
+}
+
+.team-logo {
+    width: 180px;
+    height: 180px;
+    object-fit: contain;
+    margin-bottom: 10px;
+    filter: drop-shadow(0 4px 6px rgba(0,0,0,0.3));
+}
+
+.team {
+    text-align: center;
+    width: 250px;
+}
+
+.team-name {
+    font-size: 22px;
+    font-weight: 600;
+    margin-bottom: 10px;
+}
+
+.score {
+    font-size: 50px;
+    font-weight: 600;
+    width: 160px;
+    text-align: center;
+}
+
+.scorers {
+    font-size: 13px;
+    color: #e2e8f0; 
+    line-height: 1.8;
+    min-height: 80px; 
+}
+
+.status {
+    text-align: center;
+    padding: 15px;
+    font-size: 14px;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.3); 
+    border-top: 1px solid rgba(255, 255, 255, 0.1); 
+    color: #4ade80; 
+}
+
+/* --- LINE-UP MAPS CSS --- */
+.lineup-maps-container {
+    display: flex;
+    justify-content: space-between;
+    padding: 20px;
+    background: rgba(0, 0, 0, 0.15);
+    border-bottom: 1px solid rgba(255, 255, 255, 0.1);
+}
+
+.team-map-section { width: 48%; }
+
+.map-title {
+    text-align: center;
+    font-weight: 600;
+    margin-bottom: 10px;
+    color: #e2e8f0;
+}
+
+.pitch-container {
+    position: relative;
+    height: 300px;
+    background-color: #2e7d32; 
+    background-image: 
+        linear-gradient(0deg, transparent 49%, rgba(255,255,255,0.2) 49%, rgba(255,255,255,0.2) 51%, transparent 51%),
+        linear-gradient(90deg, transparent 49%, rgba(255,255,255,0.2) 49%, rgba(255,255,255,0.2) 51%, transparent 51%),
+        radial-gradient(circle at 50% 50%, transparent 0%, transparent 15%, rgba(255,255,255,0.2) 15.5%, rgba(255,255,255,0.2) 16%, transparent 16.5%);
+    background-size: 100% 100%;
+    border: 2px solid rgba(255, 255, 255, 0.3);
+    border-radius: 4px;
+    overflow: hidden;
+    perspective: 500px; 
+}
+
+.pitch-container::before, .pitch-container::after {
+    content: '';
+    position: absolute;
+    width: 60%;
+    height: 15%;
+    border: 2px solid rgba(255, 255, 255, 0.2);
+    left: 20%;
+}
+.pitch-container::before { top: 0; border-top: none; }
+.pitch-container::after { bottom: 0; border-bottom: none; }
+
+.player-marker {
+    position: absolute;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    transform: translate(-50%, -50%);
+    text-align: center;
+    width: 60px;
+}
+
+.jersey {
+    width: 24px;
+    height: 20px;
+    background-color: #111;
+    border-radius: 4px 4px 0 0;
+    position: relative;
+    margin-bottom: 2px;
+    box-shadow: 0 2px 4px rgba(0,0,0,0.5);
+}
+
+.jersey::after {
+    content: '';
+    position: absolute;
+    top: 0;
+    left: 50%;
+    transform: translateX(-50%);
+    width: 8px;
+    height: 4px;
+    background-color: #111;
+    border-radius: 0 0 4px 4px;
+}
+
+/* White Jerseys for Real Madrid on maps */
+.team-map-section.madrid-map .jersey { background-color: #f8fafc; }
+.team-map-section.madrid-map .jersey::after { background-color: #f8fafc; }
+.team-map-section.madrid-map .player-name-map { color: white; }
+
+.player-name-map {
+    font-size: 10px;
+    font-weight: 600;
+    color: white;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.9);
+    white-space: nowrap;
+}
+
+.player-num-map {
+    font-size: 9px;
+    color: #e2e8f0;
+    text-shadow: 1px 1px 2px rgba(0,0,0,0.9);
+}
+
+/* --- LIST VIEW LINE-UPS --- */
+.lineups-section { background: rgba(0, 0, 0, 0.15); }
+
+.lineups-header {
+    text-align: center;
+    padding: 12px;
+    font-size: 15px;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 1px;
+    background: rgba(0, 0, 0, 0.25);
+}
+
+.formations {
+    display: flex;
+    justify-content: space-between;
+    padding: 12px 75px;
+    font-size: 15px;
+    color: #94a3b8;
+    font-weight: 600;
+    background: rgba(0, 0, 0, 0.1);
+}
+
+.players-container {
+    display: flex;
+    justify-content: space-between;
+    padding: 25px 40px 35px 40px;
+}
+
+.team-lineup {
+    width: 45%;
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    font-size: 15px;
+}
+
+.team-lineup.right-side { text-align: right; }
+
+.player-row {
+    display: flex;
+    align-items: center;
+}
+
+.team-lineup.left-side .player-row { justify-content: flex-start; }
+.team-lineup.right-side .player-row { justify-content: flex-end; }
+
+.player-num {
+    display: inline-block;
+    width: 26px;
+    height: 26px;
+    line-height: 26px;
+    text-align: center;
+    background: rgba(255, 255, 255, 0.15);
+    border-radius: 50%;
+    margin-right: 12px;
+    font-size: 12px;
+    font-weight: 700;
+}
+
+.team-lineup.right-side .player-num {
+    margin-right: 0;
+    margin-left: 12px;
+}
+</style>
+</head>
+
+<body>
+
+<audio id="bg-music" autoplay loop>
+    <source src="anthem.mp3" type="audio/mpeg">
+</audio>
+
+<div id="dashboard-view" class="dashboard view-container">
+    
+    <div class="ucl-logo-container">
+        <img src="https://cdn.mos.cms.futurecdn.net/c6nfDmk7nEFkdMpAQYzEK4-1000-80.jpg" alt="UCL Logo" class="main-ucl-logo">
+    </div>
+    <div class="dashboard-header">Legendary Finals Archive</div>
+    
+    <div class="match-list-item" onclick="showMatch('2018')">
+        <div class="teams-container">
+            <div class="team-row">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/real-madrid-logo-0-2048x2048-1.png" class="list-logo">
+                <span class="list-team-name">Real Madrid</span>
+                <span class="list-score">3</span>
+            </div>
+            <div class="team-row">
+                <img src="https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg" class="list-logo">
+                <span class="list-team-name">Liverpool</span>
+                <span class="list-score">1</span>
+            </div>
+        </div>
+        <div class="match-meta">
+            <div class="match-status">FT</div>
+            <div class="match-year">Kyiv '18</div>
+        </div>
+    </div>
+
+    <div class="match-list-item" onclick="showMatch('2017')">
+        <div class="teams-container">
+            <div class="team-row">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/real-madrid-logo-0-2048x2048-1.png" class="list-logo">
+                <span class="list-team-name">Real Madrid</span>
+                <span class="list-score">4</span>
+            </div>
+            <div class="team-row">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/juventus-logo-0-2048x2048-1.png" class="list-logo">
+                <span class="list-team-name">Juventus</span>
+                <span class="list-score">1</span>
+            </div>
+        </div>
+        <div class="match-meta">
+            <div class="match-status">FT</div>
+            <div class="match-year">Cardiff '17</div>
+        </div>
+    </div>
+
+    <div class="match-list-item" onclick="showMatch('2016')">
+        <div class="teams-container">
+            <div class="team-row">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/real-madrid-logo-0-2048x2048-1.png" class="list-logo">
+                <span class="list-team-name">Real Madrid</span>
+                <span class="list-score">1 (5)</span>
+            </div>
+            <div class="team-row">
+                <img src="https://upload.wikimedia.org/wikipedia/en/thumb/c/c1/Atletico_Madrid_logo.svg/512px-Atletico_Madrid_logo.svg.png" class="list-logo">
+                <span class="list-team-name">Atlético Madrid</span>
+                <span class="list-score">1 (3)</span>
+            </div>
+        </div>
+        <div class="match-meta">
+            <div class="match-status">PEN</div>
+            <div class="match-year">Milan '16</div>
+        </div>
+    </div>
+
+    <div class="match-list-item" onclick="showMatch('2014')">
+        <div class="teams-container">
+            <div class="team-row">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/real-madrid-logo-0-2048x2048-1.png" class="list-logo">
+                <span class="list-team-name">Real Madrid</span>
+                <span class="list-score">4</span>
+            </div>
+            <div class="team-row">
+                <img src="https://upload.wikimedia.org/wikipedia/en/thumb/c/c1/Atletico_Madrid_logo.svg/512px-Atletico_Madrid_logo.svg.png" class="list-logo">
+                <span class="list-team-name">Atlético Madrid</span>
+                <span class="list-score">1</span>
+            </div>
+        </div>
+        <div class="match-meta">
+            <div class="match-status">AET</div>
+            <div class="match-year">Lisbon '14</div>
+        </div>
+    </div>
+</div>
+
+
+<div id="match-2018-view" class="view-container hidden">
+    <div style="width: 700px"><button class="back-btn" onclick="showDashboard()">← Back to Archive</button></div>
+    
+    <div class="card">
+        <div class="card-header">UEFA Champions League • Final</div>
+        <div class="match-info">Olimpiysky National Sports Complex, Kyiv</div>
+        <div class="match-info">27 May 2018</div>
+        <div class="score-section">
+            <div class="team">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/real-madrid-logo-0-2048x2048-1.png" class="team-logo">
+                <div class="team-name"><b>Real Madrid</b></div>
+                <div class="scorers"><div>⚽ Benzema (51')</div><div>⚽ Bale (64')</div><div>⚽ Bale (83')</div></div>
+            </div>
+            <div class="score"><b>3</b> - 1</div>
+            <div class="team">
+                <img src="https://upload.wikimedia.org/wikipedia/en/0/0c/Liverpool_FC.svg" class="team-logo">
+                <div class="team-name">Liverpool</div>
+                <div class="scorers"><div>⚽ Mané (55')</div></div>
+            </div>
+        </div>
+        <div class="status">Full Time</div>
+
+        <div class="lineup-maps-container">
+            <div class="team-map-section madrid-map">
+                <div class="map-title">Real Madrid (4-3-1-2)</div>
+                <div class="pitch-container">
+                    <div class="player-marker" style="bottom: 5%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Navas</div><div class="player-num-map">1</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Carvajal</div><div class="player-num-map">2</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Varane</div><div class="player-num-map">5</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Ramos</div><div class="player-num-map">4</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Marcelo</div><div class="player-num-map">12</div></div>
+                    <div class="player-marker" style="bottom: 35%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Casemiro</div><div class="player-num-map">14</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 30%;"><div class="jersey"></div><div class="player-name-map">Modrić</div><div class="player-num-map">10</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 70%;"><div class="jersey"></div><div class="player-name-map">Kroos</div><div class="player-num-map">8</div></div>
+                    <div class="player-marker" style="bottom: 60%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Isco</div><div class="player-num-map">22</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 35%;"><div class="jersey"></div><div class="player-name-map">Benzema</div><div class="player-num-map">9</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 65%;"><div class="jersey"></div><div class="player-name-map">Ronaldo</div><div class="player-num-map">7</div></div>
+                </div>
+            </div>
+            <div class="team-map-section">
+                <div class="map-title">Liverpool (4-3-3)</div>
+                <div class="pitch-container">
+                    <div class="player-marker" style="bottom: 5%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Karius</div><div class="player-num-map">1</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 85%;"><div class="jersey"></div><div class="player-name-map">TAA</div><div class="player-num-map">66</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Lovren</div><div class="player-num-map">6</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Van Dijk</div><div class="player-num-map">4</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Robertson</div><div class="player-num-map">26</div></div>
+                    <div class="player-marker" style="bottom: 35%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Henderson</div><div class="player-num-map">14</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 70%;"><div class="jersey"></div><div class="player-name-map">Wijnaldum</div><div class="player-num-map">5</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 30%;"><div class="jersey"></div><div class="player-name-map">Milner</div><div class="player-num-map">7</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Salah</div><div class="player-num-map">11</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Firmino</div><div class="player-num-map">9</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Mané</div><div class="player-num-map">19</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lineups-section">
+            <div class="lineups-header">Starting Line-ups</div>
+            <div class="formations"><div class="formation">4-3-1-2</div><div class="formation">4-3-3</div></div>
+            <div class="players-container">
+                <div class="team-lineup left-side">
+                    <div class="player-row"><span class="player-num">1</span> Keylor Navas</div>
+                    <div class="player-row"><span class="player-num">2</span> Dani Carvajal</div>
+                    <div class="player-row"><span class="player-num">5</span> Raphaël Varane</div>
+                    <div class="player-row"><span class="player-num">4</span> Sergio Ramos (C)</div>
+                    <div class="player-row"><span class="player-num">12</span> Marcelo</div>
+                    <div class="player-row"><span class="player-num">14</span> Casemiro</div>
+                    <div class="player-row"><span class="player-num">10</span> Luka Modrić</div>
+                    <div class="player-row"><span class="player-num">8</span> Toni Kroos</div>
+                    <div class="player-row"><span class="player-num">22</span> Isco</div>
+                    <div class="player-row"><span class="player-num">9</span> Karim Benzema</div>
+                    <div class="player-row"><span class="player-num">7</span> Cristiano Ronaldo</div>
+                </div>
+                <div class="team-lineup right-side">
+                    <div class="player-row">Loris Karius <span class="player-num">1</span></div>
+                    <div class="player-row">Trent Alexander-Arnold <span class="player-num">66</span></div>
+                    <div class="player-row">Dejan Lovren <span class="player-num">6</span></div>
+                    <div class="player-row">Virgil van Dijk <span class="player-num">4</span></div>
+                    <div class="player-row">Andy Robertson <span class="player-num">26</span></div>
+                    <div class="player-row">Georginio Wijnaldum <span class="player-num">5</span></div>
+                    <div class="player-row">Jordan Henderson (C) <span class="player-num">14</span></div>
+                    <div class="player-row">James Milner <span class="player-num">7</span></div>
+                    <div class="player-row">Mohamed Salah <span class="player-num">11</span></div>
+                    <div class="player-row">Roberto Firmino <span class="player-num">9</span></div>
+                    <div class="player-row">Sadio Mané <span class="player-num">19</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="match-2017-view" class="view-container hidden">
+    <div style="width: 700px"><button class="back-btn" onclick="showDashboard()">← Back to Archive</button></div>
+    
+    <div class="card">
+        <div class="card-header">UEFA Champions League • Final</div>
+        <div class="match-info">Millennium Stadium, Cardiff</div>
+        <div class="match-info">3 June 2017</div>
+        <div class="score-section">
+            <div class="team">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/real-madrid-logo-0-2048x2048-1.png" class="team-logo">
+                <div class="team-name"><b>Real Madrid</b></div>
+                <div class="scorers">
+                    <div>⚽ Ronaldo (20', 64')</div>
+                    <div>⚽ Casemiro (61')</div>
+                    <div>⚽ Asensio (90')</div>
+                </div>
+            </div>
+            <div class="score"><b>4</b> - 1</div>
+            <div class="team">
+                <img src="https://upload.wikimedia.org/wikipedia/commons/thumb/b/bc/Juventus_FC_-_old_logo.svg/512px-Juventus_FC_-_old_logo.svg.png" class="team-logo">
+                <div class="team-name">Juventus</div>
+                <div class="scorers"><div>⚽ Mandžukić (27')</div></div>
+            </div>
+        </div>
+        <div class="status">Full Time</div>
+
+        <div class="lineup-maps-container">
+            <div class="team-map-section madrid-map">
+                <div class="map-title">Real Madrid (4-3-1-2)</div>
+                <div class="pitch-container">
+                    <div class="player-marker" style="bottom: 5%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Navas</div><div class="player-num-map">1</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Carvajal</div><div class="player-num-map">2</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Varane</div><div class="player-num-map">5</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Ramos</div><div class="player-num-map">4</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Marcelo</div><div class="player-num-map">12</div></div>
+                    <div class="player-marker" style="bottom: 35%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Casemiro</div><div class="player-num-map">14</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 30%;"><div class="jersey"></div><div class="player-name-map">Kroos</div><div class="player-num-map">8</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 70%;"><div class="jersey"></div><div class="player-name-map">Modrić</div><div class="player-num-map">19</div></div>
+                    <div class="player-marker" style="bottom: 60%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Isco</div><div class="player-num-map">22</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 35%;"><div class="jersey"></div><div class="player-name-map">Benzema</div><div class="player-num-map">9</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 65%;"><div class="jersey"></div><div class="player-name-map">Ronaldo</div><div class="player-num-map">7</div></div>
+                </div>
+            </div>
+            <div class="team-map-section">
+                <div class="map-title">Juventus (3-4-1-2)</div>
+                <div class="pitch-container">
+                    <div class="player-marker" style="bottom: 5%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Buffon</div><div class="player-num-map">1</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Barzagli</div><div class="player-num-map">15</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Bonucci</div><div class="player-num-map">19</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Chiellini</div><div class="player-num-map">3</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Sandro</div><div class="player-num-map">12</div></div>
+                    <div class="player-marker" style="bottom: 35%; left: 65%;"><div class="jersey"></div><div class="player-name-map">Pjanić</div><div class="player-num-map">5</div></div>
+                    <div class="player-marker" style="bottom: 35%; left: 35%;"><div class="jersey"></div><div class="player-name-map">Khedira</div><div class="player-num-map">6</div></div>
+                    <div class="player-marker" style="bottom: 55%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Alves</div><div class="player-num-map">23</div></div>
+                    <div class="player-marker" style="bottom: 55%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Dybala</div><div class="player-num-map">21</div></div>
+                    <div class="player-marker" style="bottom: 55%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Mandžukić</div><div class="player-num-map">17</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Higuaín</div><div class="player-num-map">9</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lineups-section">
+            <div class="lineups-header">Starting Line-ups</div>
+            <div class="formations"><div class="formation">4-3-1-2</div><div class="formation">3-4-1-2</div></div>
+            <div class="players-container">
+                <div class="team-lineup left-side">
+                    <div class="player-row"><span class="player-num">1</span> Keylor Navas</div>
+                    <div class="player-row"><span class="player-num">2</span> Dani Carvajal</div>
+                    <div class="player-row"><span class="player-num">5</span> Raphaël Varane</div>
+                    <div class="player-row"><span class="player-num">4</span> Sergio Ramos (C)</div>
+                    <div class="player-row"><span class="player-num">12</span> Marcelo</div>
+                    <div class="player-row"><span class="player-num">14</span> Casemiro</div>
+                    <div class="player-row"><span class="player-num">8</span> Toni Kroos</div>
+                    <div class="player-row"><span class="player-num">19</span> Luka Modrić</div>
+                    <div class="player-row"><span class="player-num">22</span> Isco</div>
+                    <div class="player-row"><span class="player-num">9</span> Karim Benzema</div>
+                    <div class="player-row"><span class="player-num">7</span> Cristiano Ronaldo</div>
+                </div>
+                <div class="team-lineup right-side">
+                    <div class="player-row">Gianluigi Buffon (C) <span class="player-num">1</span></div>
+                    <div class="player-row">Andrea Barzagli <span class="player-num">15</span></div>
+                    <div class="player-row">Leonardo Bonucci <span class="player-num">19</span></div>
+                    <div class="player-row">Giorgio Chiellini <span class="player-num">3</span></div>
+                    <div class="player-row">Alex Sandro <span class="player-num">12</span></div>
+                    <div class="player-row">Miralem Pjanić <span class="player-num">5</span></div>
+                    <div class="player-row">Sami Khedira <span class="player-num">6</span></div>
+                    <div class="player-row">Dani Alves <span class="player-num">23</span></div>
+                    <div class="player-row">Paulo Dybala <span class="player-num">21</span></div>
+                    <div class="player-row">Mario Mandžukić <span class="player-num">17</span></div>
+                    <div class="player-row">Gonzalo Higuaín <span class="player-num">9</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="match-2016-view" class="view-container hidden">
+    <div style="width: 700px"><button class="back-btn" onclick="showDashboard()">← Back to Archive</button></div>
+    
+    <div class="card">
+        <div class="card-header">UEFA Champions League • Final</div>
+        <div class="match-info">San Siro, Milan</div>
+        <div class="match-info">28 May 2016</div>
+        <div class="score-section">
+            <div class="team">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/real-madrid-logo-0-2048x2048-1.png" class="team-logo">
+                <div class="team-name"><b>Real Madrid</b></div>
+                <div class="scorers"><div>⚽ Ramos (15')</div></div>
+            </div>
+            <div class="score"><b>1 (5)</b> - 1 (3)</div>
+            <div class="team">
+                <img src="https://upload.wikimedia.org/wikipedia/en/thumb/c/c1/Atletico_Madrid_logo.svg/512px-Atletico_Madrid_logo.svg.png" class="team-logo">
+                <div class="team-name">Atlético Madrid</div>
+                <div class="scorers"><div>⚽ Carrasco (79')</div></div>
+            </div>
+        </div>
+        <div class="status">Real Madrid win 5-3 on penalties</div>
+
+        <div class="lineup-maps-container">
+            <div class="team-map-section madrid-map">
+                <div class="map-title">Real Madrid (4-3-3)</div>
+                <div class="pitch-container">
+                    <div class="player-marker" style="bottom: 5%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Navas</div><div class="player-num-map">1</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Carvajal</div><div class="player-num-map">15</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Pepe</div><div class="player-num-map">3</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Ramos</div><div class="player-num-map">4</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Marcelo</div><div class="player-num-map">12</div></div>
+                    <div class="player-marker" style="bottom: 35%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Casemiro</div><div class="player-num-map">14</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 30%;"><div class="jersey"></div><div class="player-name-map">Kroos</div><div class="player-num-map">8</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 70%;"><div class="jersey"></div><div class="player-name-map">Modrić</div><div class="player-num-map">19</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 20%;"><div class="jersey"></div><div class="player-name-map">Bale</div><div class="player-num-map">11</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Benzema</div><div class="player-num-map">9</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 80%;"><div class="jersey"></div><div class="player-name-map">Ronaldo</div><div class="player-num-map">7</div></div>
+                </div>
+            </div>
+            <div class="team-map-section">
+                <div class="map-title">Atlético Madrid (4-4-2)</div>
+                <div class="pitch-container">
+                    <div class="player-marker" style="bottom: 5%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Oblak</div><div class="player-num-map">13</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Juanfran</div><div class="player-num-map">20</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Savić</div><div class="player-num-map">15</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Godín</div><div class="player-num-map">2</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Filipe Luís</div><div class="player-num-map">3</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Saúl</div><div class="player-num-map">17</div></div>
+                    <div class="player-marker" style="bottom: 40%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Gabi</div><div class="player-num-map">14</div></div>
+                    <div class="player-marker" style="bottom: 40%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Augusto</div><div class="player-num-map">12</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Koke</div><div class="player-num-map">6</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 65%;"><div class="jersey"></div><div class="player-name-map">Griezmann</div><div class="player-num-map">7</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 35%;"><div class="jersey"></div><div class="player-name-map">Torres</div><div class="player-num-map">9</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lineups-section">
+            <div class="lineups-header">Starting Line-ups</div>
+            <div class="formations"><div class="formation">4-3-3</div><div class="formation">4-4-2</div></div>
+            <div class="players-container">
+                <div class="team-lineup left-side">
+                    <div class="player-row"><span class="player-num">1</span> Keylor Navas</div>
+                    <div class="player-row"><span class="player-num">15</span> Dani Carvajal</div>
+                    <div class="player-row"><span class="player-num">3</span> Pepe</div>
+                    <div class="player-row"><span class="player-num">4</span> Sergio Ramos (C)</div>
+                    <div class="player-row"><span class="player-num">12</span> Marcelo</div>
+                    <div class="player-row"><span class="player-num">14</span> Casemiro</div>
+                    <div class="player-row"><span class="player-num">19</span> Luka Modrić</div>
+                    <div class="player-row"><span class="player-num">8</span> Toni Kroos</div>
+                    <div class="player-row"><span class="player-num">11</span> Gareth Bale</div>
+                    <div class="player-row"><span class="player-num">9</span> Karim Benzema</div>
+                    <div class="player-row"><span class="player-num">7</span> Cristiano Ronaldo</div>
+                </div>
+                <div class="team-lineup right-side">
+                    <div class="player-row">Jan Oblak <span class="player-num">13</span></div>
+                    <div class="player-row">Juanfran <span class="player-num">20</span></div>
+                    <div class="player-row">Stefan Savić <span class="player-num">15</span></div>
+                    <div class="player-row">Diego Godín <span class="player-num">2</span></div>
+                    <div class="player-row">Filipe Luís <span class="player-num">3</span></div>
+                    <div class="player-row">Saúl <span class="player-num">17</span></div>
+                    <div class="player-row">Gabi (C) <span class="player-num">14</span></div>
+                    <div class="player-row">Augusto Fernández <span class="player-num">12</span></div>
+                    <div class="player-row">Koke <span class="player-num">6</span></div>
+                    <div class="player-row">Antoine Griezmann <span class="player-num">7</span></div>
+                    <div class="player-row">Fernando Torres <span class="player-num">9</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+
+<div id="match-2014-view" class="view-container hidden">
+    <div style="width: 700px"><button class="back-btn" onclick="showDashboard()">← Back to Archive</button></div>
+    
+    <div class="card">
+        <div class="card-header">UEFA Champions League • Final</div>
+        <div class="match-info">Estádio da Luz, Lisbon</div>
+        <div class="match-info">24 May 2014</div>
+        <div class="score-section">
+            <div class="team">
+                <img src="https://logosdown.com/wp-content/uploads/2023/08/real-madrid-logo-0-2048x2048-1.png" class="team-logo">
+                <div class="team-name"><b>Real Madrid</b></div>
+                <div class="scorers"><div>⚽ Ramos (90+3')</div><div>⚽ Bale (110')</div><div>⚽ Marcelo (118')</div><div>⚽ Ronaldo (120' pen)</div></div>
+            </div>
+            <div class="score"><b>4</b> - 1</div>
+            <div class="team">
+                <img src="https://upload.wikimedia.org/wikipedia/en/thumb/c/c1/Atletico_Madrid_logo.svg/512px-Atletico_Madrid_logo.svg.png" class="team-logo">
+                <div class="team-name">Atlético Madrid</div>
+                <div class="scorers"><div>⚽ Godín (36')</div></div>
+            </div>
+        </div>
+        <div class="status">Full Time (A.E.T.)</div>
+
+        <div class="lineup-maps-container">
+            <div class="team-map-section madrid-map">
+                <div class="map-title">Real Madrid (4-3-3)</div>
+                <div class="pitch-container">
+                    <div class="player-marker" style="bottom: 5%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Casillas</div><div class="player-num-map">1</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Coentrão</div><div class="player-num-map">5</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Ramos</div><div class="player-num-map">4</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Varane</div><div class="player-num-map">2</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Carvajal</div><div class="player-num-map">15</div></div>
+                    <div class="player-marker" style="bottom: 40%; left: 20%;"><div class="jersey"></div><div class="player-name-map">Di María</div><div class="player-num-map">22</div></div>
+                    <div class="player-marker" style="bottom: 35%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Khedira</div><div class="player-num-map">6</div></div>
+                    <div class="player-marker" style="bottom: 40%; left: 80%;"><div class="jersey"></div><div class="player-name-map">Modrić</div><div class="player-num-map">19</div></div>
+                    <div class="player-marker" style="bottom: 70%; left: 20%;"><div class="jersey"></div><div class="player-name-map">Ronaldo</div><div class="player-num-map">7</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Benzema</div><div class="player-num-map">9</div></div>
+                    <div class="player-marker" style="bottom: 70%; left: 80%;"><div class="jersey"></div><div class="player-name-map">Bale</div><div class="player-num-map">11</div></div>
+                </div>
+            </div>
+            <div class="team-map-section">
+                <div class="map-title">Atlético Madrid (4-4-2)</div>
+                <div class="pitch-container">
+                    <div class="player-marker" style="bottom: 5%; left: 50%;"><div class="jersey"></div><div class="player-name-map">Courtois</div><div class="player-num-map">13</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 85%;"><div class="jersey"></div><div class="player-name-map">Juanfran</div><div class="player-num-map">20</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Miranda</div><div class="player-num-map">23</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Godín</div><div class="player-num-map">2</div></div>
+                    <div class="player-marker" style="bottom: 20%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Filipe Luís</div><div class="player-num-map">3</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 85%;"><div class="jersey"></div><div class="player-name-map">R. García</div><div class="player-num-map">8</div></div>
+                    <div class="player-marker" style="bottom: 40%; left: 62%;"><div class="jersey"></div><div class="player-name-map">Tiago</div><div class="player-num-map">5</div></div>
+                    <div class="player-marker" style="bottom: 40%; left: 38%;"><div class="jersey"></div><div class="player-name-map">Gabi</div><div class="player-num-map">14</div></div>
+                    <div class="player-marker" style="bottom: 45%; left: 15%;"><div class="jersey"></div><div class="player-name-map">Koke</div><div class="player-num-map">6</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 65%;"><div class="jersey"></div><div class="player-name-map">Diego Costa</div><div class="player-num-map">19</div></div>
+                    <div class="player-marker" style="bottom: 75%; left: 35%;"><div class="jersey"></div><div class="player-name-map">Villa</div><div class="player-num-map">9</div></div>
+                </div>
+            </div>
+        </div>
+
+        <div class="lineups-section">
+            <div class="lineups-header">Starting Line-ups</div>
+            <div class="formations"><div class="formation">4-3-3</div><div class="formation">4-4-2</div></div>
+            <div class="players-container">
+                <div class="team-lineup left-side">
+                    <div class="player-row"><span class="player-num">1</span> Iker Casillas (C)</div>
+                    <div class="player-row"><span class="player-num">15</span> Dani Carvajal</div>
+                    <div class="player-row"><span class="player-num">2</span> Raphaël Varane</div>
+                    <div class="player-row"><span class="player-num">4</span> Sergio Ramos</div>
+                    <div class="player-row"><span class="player-num">5</span> Fábio Coentrão</div>
+                    <div class="player-row"><span class="player-num">19</span> Luka Modrić</div>
+                    <div class="player-row"><span class="player-num">6</span> Sami Khedira</div>
+                    <div class="player-row"><span class="player-num">22</span> Ángel Di María</div>
+                    <div class="player-row"><span class="player-num">11</span> Gareth Bale</div>
+                    <div class="player-row"><span class="player-num">9</span> Karim Benzema</div>
+                    <div class="player-row"><span class="player-num">7</span> Cristiano Ronaldo</div>
+                </div>
+                <div class="team-lineup right-side">
+                    <div class="player-row">Thibaut Courtois <span class="player-num">13</span></div>
+                    <div class="player-row">Juanfran <span class="player-num">20</span></div>
+                    <div class="player-row">Miranda <span class="player-num">23</span></div>
+                    <div class="player-row">Diego Godín <span class="player-num">2</span></div>
+                    <div class="player-row">Filipe Luís <span class="player-num">3</span></div>
+                    <div class="player-row">Raúl García <span class="player-num">8</span></div>
+                    <div class="player-row">Tiago <span class="player-num">5</span></div>
+                    <div class="player-row">Gabi (C) <span class="player-num">14</span></div>
+                    <div class="player-row">Koke <span class="player-num">6</span></div>
+                    <div class="player-row">Diego Costa <span class="player-num">19</span></div>
+                    <div class="player-row">David Villa <span class="player-num">9</span></div>
+                </div>
+            </div>
+        </div>
+    </div>
+</div>
+
+<script>
+    const views = [
+        'dashboard-view', 
+        'match-2018-view', 
+        'match-2017-view', 
+        'match-2016-view', 
+        'match-2014-view'
+    ];
+
+    function hideAllViews() {
+        views.forEach(viewId => {
+            document.getElementById(viewId).classList.add('hidden');
+        });
+    }
+
+    function showMatch(year) {
+        hideAllViews();
+        document.getElementById(`match-${year}-view`).classList.remove('hidden');
+        window.scrollTo(0, 0); 
+    }
+
+    function showDashboard() {
+        hideAllViews();
+        document.getElementById('dashboard-view').classList.remove('hidden');
+        window.scrollTo(0, 0);
+    }
+</script>
+
+</body>
+</html>
